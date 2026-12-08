@@ -3,7 +3,15 @@
  * Frontend is served from ./public via Assets binding.
  */
 import type { Env } from "./types";
-import { isUnlocked, unlockResponse, lockResponse, checkPassword } from "./pageAuth";
+import {
+  isUnlocked,
+  gateCookie,
+  lockResponse,
+  checkPassword,
+  lockedOutFor,
+  recordFailure,
+  clearFailures,
+} from "./pageAuth";
 import { ensureSession, clearSession } from "./session";
 import {
   getBadges,
@@ -30,7 +38,7 @@ function err(message: string, status = 400, extra: Record<string, unknown> = {})
 }
 
 async function requireGate(req: Request, env: Env): Promise<Response | null> {
-  if (!(await isUnlocked(req, env.PAGE_PASSWORD || ""))) {
+  if (!(await isUnlocked(req, env))) {
     return err("Nicht freigeschaltet – bitte Seiten-Passwort eingeben.", 401, { gate: true });
   }
   return null;
@@ -56,8 +64,39 @@ async function withIserv<T>(
   }
 }
 
+export { UnlockLimiter } from "./rateLimiter";
+
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+function withSecurityHeaders(res: Response): Response {
+  const out = new Response(res.body, res);
+  out.headers.set("Content-Security-Policy", CSP);
+  out.headers.set("X-Frame-Options", "DENY");
+  out.headers.set("X-Content-Type-Options", "nosniff");
+  out.headers.set("Referrer-Policy", "no-referrer");
+  out.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  out.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  return out;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    return withSecurityHeaders(await handle(req, env));
+  },
+};
+
+async function handle(req: Request, env: Env): Promise<Response> {
+  {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -69,21 +108,32 @@ export default {
       } catch {
         return err("JSON-Body erwartet.");
       }
-      if (!(await checkPassword(body.password || "", env.PAGE_PASSWORD || ""))) {
+      const wait = await lockedOutFor(req, env);
+      if (wait > 0) {
+        const r = err("Zu viele Fehlversuche. Bitte später erneut versuchen.", 429, {
+          retryAfter: wait,
+        });
+        r.headers.set("Retry-After", String(wait));
+        return r;
+      }
+      if (!(await checkPassword(body.password || "", env))) {
+        await recordFailure(req, env);
         return err("Falsches Seiten-Passwort.", 403);
       }
-      // Set cookie and return ok (SPA stays on /)
-      const tokenRes = await unlockResponse(env.PAGE_PASSWORD, "/");
-      const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
-      const sc = tokenRes.headers.get("Set-Cookie");
-      if (sc) headers.append("Set-Cookie", sc);
+      await clearFailures(req, env);
+      const headers = new Headers({
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      headers.append("Set-Cookie", await gateCookie(env));
       return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
     }
     if (path === "/api/lock" && req.method === "POST") {
       return lockResponse();
     }
     if (path === "/api/status" && req.method === "GET") {
-      const unlocked = await isUnlocked(req, env.PAGE_PASSWORD || "");
+      const unlocked = await isUnlocked(req, env);
+      if (!unlocked) return json({ ok: true, unlocked: false });
       return json({
         ok: true,
         unlocked,
@@ -218,5 +268,5 @@ export default {
       return env.ASSETS.fetch(req);
     }
     return new Response("Assets binding missing", { status: 500 });
-  },
-};
+  }
+}

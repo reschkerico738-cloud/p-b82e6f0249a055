@@ -7,6 +7,9 @@ export interface Env {
   ISERV_USER: string;
   ISERV_PASS: string;
   PAGE_PASSWORD: string;
+  /** HMAC-Schlüssel für das Gate-Cookie (wrangler secret put GATE_SECRET). */
+  GATE_SECRET: string;
+  UNLOCK_LIMITER: DurableObjectNamespace<import("./rateLimiter").UnlockLimiter>;
 }
 
 export type CookieMap = Record<string, string>;

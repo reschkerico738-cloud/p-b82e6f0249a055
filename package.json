@@ -1,8 +1,8 @@
 {
-  "name": "static-worker",
+  "name": "iserv-client",
   "version": "0.1.0",
   "private": true,
-  "description": "Static page",
+  "description": "Eigener, aufgeräumter IServ-Web-Client für die BBS Landstuhl (Cloudflare Worker + statisches Frontend).",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

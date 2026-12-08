@@ -22,3 +22,6 @@ npm run deploy
 ```
 
 `.dev.vars` and `samples/` are gitignored.
+
+## Gate-Secret
+`GATE_SECRET` (32 Byte Hex) signiert das Gate-Cookie per HMAC-SHA256 (7 Tage gültig). Setzen mit `npx wrangler secret put GATE_SECRET`; Rotation widerruft alle Cookies. Unlock: max. 5 Fehlversuche / 15 Min pro Client (IPv6 als /64), global max. 200 (nur Notbremse gegen Floods; Durable Object UnlockLimiter), danach 429.

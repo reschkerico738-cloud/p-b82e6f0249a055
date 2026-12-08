@@ -3,3 +3,4 @@
 ISERV_USER = "vorname.nachname"
 ISERV_PASS = "dein-iserv-passwort"
 PAGE_PASSWORD = "ein-eigenes-seiten-passwort"
+GATE_SECRET=

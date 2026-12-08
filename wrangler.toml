@@ -19,8 +19,16 @@ binding = "SESSION"
 id = "0f81d7e1263e472eaa8190224fcebe5a"
 preview_id = "3246f4d2c1b44fc7aa9030a7a4142310"
 
+[[durable_objects.bindings]]
+name = "UNLOCK_LIMITER"
+class_name = "UnlockLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UnlockLimiter"]
+
 [vars]
 ISERV_HOST = "bbs-l.schule"
 
 # Secrets: lokal in .dev.vars, Produktion per wrangler secret put
-#   ISERV_USER, ISERV_PASS, PAGE_PASSWORD
+#   ISERV_USER, ISERV_PASS, PAGE_PASSWORD, GATE_SECRET
