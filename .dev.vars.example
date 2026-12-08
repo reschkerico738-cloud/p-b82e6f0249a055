@@ -1,0 +1,5 @@
+# Lokale Secrets für `wrangler dev` (NICHT committen! steht in .gitignore).
+# Kopiere diese Datei nach .dev.vars und trage echte Werte ein.
+ISERV_USER = "vorname.nachname"
+ISERV_PASS = "dein-iserv-passwort"
+PAGE_PASSWORD = "ein-eigenes-seiten-passwort"

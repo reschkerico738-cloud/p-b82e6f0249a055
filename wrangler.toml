@@ -1,0 +1,26 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "w-d6d17442d0d2"
+main = "src/index.ts"
+compatibility_date = "2024-11-27"
+compatibility_flags = ["nodejs_compat"]
+
+# Statisches Frontend (public/) als Assets. Worker läuft zuerst (boolean = alle Requests),
+# non-/api Pfade werden an ASSETS weitergereicht.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+# Lokal simuliert wrangler KV automatisch. Vor Deploy:
+#   npx wrangler kv namespace create SESSION
+# und die echte id hier eintragen.
+[[kv_namespaces]]
+binding = "SESSION"
+id = "0f81d7e1263e472eaa8190224fcebe5a"
+preview_id = "3246f4d2c1b44fc7aa9030a7a4142310"
+
+[vars]
+ISERV_HOST = "bbs-l.schule"
+
+# Secrets: lokal in .dev.vars, Produktion per wrangler secret put
+#   ISERV_USER, ISERV_PASS, PAGE_PASSWORD
